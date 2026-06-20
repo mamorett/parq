@@ -19,8 +19,47 @@ export function RowCard({ row, schema, parquetName }: { row: Row; schema: Config
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const thumbnailCol = schema.thumbnail.column;
 
+  const fallbackCopyToClipboard = (text: string) => {
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      // Avoid scrolling to bottom
+      textArea.style.top = '0';
+      textArea.style.left = '0';
+      textArea.style.position = 'fixed';
+      textArea.style.opacity = '0';
+      
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      
+      const successful = document.execCommand('copy');
+      document.body.removeChild(textArea);
+      
+      if (successful) {
+        showToaster({ message: 'Copied to clipboard', intent: Intent.SUCCESS, icon: 'clipboard' });
+      } else {
+        showToaster({ message: 'Failed to copy to clipboard', intent: Intent.DANGER, icon: 'error' });
+      }
+    } catch (err) {
+      console.error('Fallback copy failed: ', err);
+      showToaster({ message: 'Failed to copy to clipboard', intent: Intent.DANGER, icon: 'error' });
+    }
+  };
+
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text)
+        .then(() => {
+          showToaster({ message: 'Copied to clipboard', intent: Intent.SUCCESS, icon: 'clipboard' });
+        })
+        .catch((err) => {
+          console.error('Failed to copy using navigator.clipboard: ', err);
+          fallbackCopyToClipboard(text);
+        });
+    } else {
+      fallbackCopyToClipboard(text);
+    }
   };
 
   const toggleMarkdown = (colName: string) =>
