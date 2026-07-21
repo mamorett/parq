@@ -379,3 +379,44 @@ h5[style*="color: var(--accent-primary)"] {
 .bp6-toast.bp6-intent-success {
   background-color: var(--status-success) !important;
 }
+
+/* Nord Dark Theme Overrides */
+body.theme-dark-nord {
+  --bg-primary: #2e3440;      /* nord0 */
+  --bg-secondary: #3b4252;    /* nord1 */
+  --bg-tertiary: #434c5e;     /* nord2 */
+  --border-color: #d8dee9;    /* nord4 */
+  --border-light: #4c566a;    /* nord3 */
+  --text-primary: #eceff4;    /* nord6 */
+  --text-secondary: #e5e9f0;  /* nord5 */
+  --text-muted: #d8dee9;      /* nord4 */
+  --accent-primary: #88c0d0;  /* nord8 */
+  --accent-secondary: #8fbcbb;/* nord7 */
+  --status-success: #a3be8c;  /* nord14 */
+  --status-error: #bf616a;    /* nord11 */
+  --status-warning: #ebcb8b;  /* nord13 */
+  --status-info: #81a1c1;     /* nord9 */
+
+  background-color: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+body.theme-dark-nord .bp6-button.bp6-minimal:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.theme-dark-nord .bp6-dialog,
+body.theme-dark-nord .bp6-drawer {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.theme-dark-nord .bp6-popover,
+body.theme-dark-nord .bp6-menu {
+  border: 1px solid var(--border-light) !important;
+}
+
+body.theme-dark-nord .bp6-toast {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-color) !important;
+}

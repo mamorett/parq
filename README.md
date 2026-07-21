@@ -1,5 +1,9 @@
 # Parq — The Extensible Parquet Explorer & Editor
 
+<p align="center">
+  <img src="logo.png" alt="Parq Logo" width="400" />
+</p>
+
 ![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![BlueprintJS](https://img.shields.io/badge/BlueprintJS-137CBD?style=for-the-badge&logo=blueprintjs&logoColor=white)
