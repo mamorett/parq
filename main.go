@@ -40,6 +40,37 @@ func main() {
 
 	flag.Parse()
 
+	// Environment variable fallbacks
+	if *addr == ":8080" {
+		if envPort := os.Getenv("PORT"); envPort != "" {
+			if !strings.HasPrefix(envPort, ":") {
+				*addr = ":" + envPort
+			} else {
+				*addr = envPort
+			}
+		}
+	}
+	if *configPath == "./parqs.json" {
+		if envConfig := os.Getenv("CONFIG_PATH"); envConfig != "" {
+			*configPath = envConfig
+		}
+	}
+	if *schemaPath == "./schema.json" {
+		if envSchema := os.Getenv("PARQ_SCHEMA"); envSchema != "" {
+			*schemaPath = envSchema
+		}
+	}
+	if *corsOrigins == "*" {
+		if envCors := os.Getenv("PARQ_CORS_ORIGINS"); envCors != "" {
+			*corsOrigins = envCors
+		}
+	}
+	if len(parquetPaths) == 0 {
+		if envParquet := os.Getenv("PARQ_PARQUET"); envParquet != "" {
+			parquetPaths = append(parquetPaths, envParquet)
+		}
+	}
+
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 

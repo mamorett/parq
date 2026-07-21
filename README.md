@@ -8,63 +8,133 @@
 
 **Parq** is a high-performance, modern web application designed for exploring, searching, and editing Parquet datasets—specifically optimized for AI/Vision datasets containing image paths and rich metadata.
 
+---
+
 ## 🚀 Key Features
 
-- **📂 Multi-File Support**: Browse multiple Parquet files from a single server instance with a file switcher in the UI.
-- **🛠️ Batch Config Generator**: `parq discover --dir /data/` scans a directory and generates `parqs.json` for all Parquet files at once.
-- **🔍 Smart Autodiscovery**: Point it at any Parquet file and it will automatically guess column types, identify path columns, and detect datetime formats.
+- **📂 Multi-File Support**: Browse multiple Parquet files from a single server instance with an intuitive file switcher in the UI.
+- **🛠️ Batch Config Generator**: `parq discover --dir /data/` scans a directory and generates a unified `parqs.json` for all Parquet files.
+- **🔍 Smart Autodiscovery**: Point Parq at any Parquet file; it automatically detects column types, identifies media paths, and parses datetime formats.
 - **📁 Directory Autodiscovery**: Run without a config file and Parq will automatically scan the current directory for all `.parquet` files.
-- **🖼️ Media Probing**: Automatically extracts image dimensions, aspect ratios, and file sizes from path columns.
-- **⚡ Advanced Boolean Search**: Full-text search with AND (space-separated), OR, NOT (`-` prefix), and parentheses for grouping. Examples: `cat dog` (both), `cat OR dog`, `cat -dog`.
-- **📝 Inline Editing**: Edit string columns directly in the UI and persist changes back to the original Parquet file.
-- **🔗 Path Remapping**: Use regex rules to reconnect file paths inside your Parquet to different mount points at runtime without mutating the data.
-- **🔄 Live Refresh**: Refresh the parquet file list without a full page reload using the Refresh button in the navbar.
-- **🎨 Editorial Theme**: A beautiful, professional interface with serif/sans-serif typography and custom color palette.
-- **📦 Zero-Config Docker**: Run as a single container with minimal setup.
+- **🖼️ Media Probing**: Automatically extracts image dimensions, aspect ratios, and file sizes from path columns for visual confirmation.
+- **⚡ Advanced Boolean Search**: Full-text search with AND (space-separated), OR, NOT (`-` prefix), and parentheses for grouping (e.g. `cat OR (dog -bird)`).
+- **📝 Inline Editing**: Edit string columns directly in the UI and safely persist changes back to the original Parquet file.
+- **🔗 Path Remapping**: Use regex rules to reconnect media paths inside your Parquet to local or remote mount points at runtime without mutating the database.
+- **🔄 Live Refresh**: Refresh the parquet file list dynamically without a full page reload.
+- **🎨 Editorial Theme**: A beautiful, professional interface using premium serif/sans-serif typography and a tailored dark mode palette.
+- **📦 Containerized Deployments**: Zero-dependency Go + React multi-stage Docker build ready for immediate rollout.
 
-## 🛠️ Quick Start (Docker)
+---
 
-Point Parq at a directory of Parquet files — auto-discovery handles the rest:
+## 🐳 Running with Docker
 
-```bash
-docker run -p 8080:8080 \
-  -v /path/to/your/data:/data \
-  trithemius/parq \
-  -config /data/parqs.json
-```
+Parq is fully containerized using a multi-stage Docker build that bundles the Go backend and React frontend into a lightweight Alpine image.
 
-If `parqs.json` doesn't exist, Parq will automatically scan `/data` for all `.parquet` files:
+### 1. Building the Docker Image
+
+You can build the Docker image locally from the repository root:
 
 ```bash
-docker run -p 8080:8080 \
-  -v /path/to/your/data:/data \
-  trithemius/parq
+docker build -t parq .
 ```
 
-Or use `-parquet-dir` to specify a different scan directory:
+Alternatively, if you have `make` installed, use the provided shortcut:
 
 ```bash
-docker run -p 8080:8080 \
-  -v /path/to/your/data:/data \
-  trithemius/parq \
-  -parquet-dir /data
+make docker
 ```
 
-Visit `http://localhost:8080` and you're ready to go!
+### 2. Running the Docker Container
+
+Once built, you can run the Parq container in different modes depending on your configuration requirements.
+
+#### Option A: Zero-Config Directory Autodiscovery (Recommended)
+Mount your local data directory containing `.parquet` files. Parq will scan the folder and expose all found datasets:
+
+```bash
+docker run -d \
+  -p 8080:8080 \
+  -v /path/to/your/data:/data \
+  parq -parquet-dir /data
+```
+
+#### Option B: Config-Driven Multi-File Setup
+Mount your data directory along with a pre-generated `parqs.json` configuration file:
+
+```bash
+docker run -d \
+  -p 8080:8080 \
+  -v /path/to/your/data:/data \
+  parq -config /data/parqs.json
+```
+
+#### Option C: Single Parquet File
+Serve a single target parquet file directly:
+
+```bash
+docker run -d \
+  -p 8080:8080 \
+  -v /path/to/your/data:/data \
+  parq -parquet /data/my_dataset.parquet
+```
+
+Visit `http://localhost:8080` in your web browser to explore your datasets.
+
+---
+
+## ☸️ Running with Docker Compose
+
+For more complex environments or persistent environments, use the provided `docker-compose.yml`. 
+
+1. Prepare your local directory structure:
+   ```bash
+   mkdir -p data
+   # Place your parquet files and/or parqs.json configuration in the ./data directory
+   ```
+2. Start the service in the background:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Open `http://localhost:8080`.
+
+To configure the container via Docker Compose, modify the environment variables and volume mounts in `docker-compose.yml`:
+
+```yaml
+services:
+  parq:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data:ro
+    environment:
+      - PORT=8080
+      - PARQ_PARQUET=/data/vision_ai.parquet  # Alternative to specifying config file
+      - PARQ_CORS_ORIGINS=*
+    restart: unless-stopped
+```
+
+---
 
 ## ⚙️ Configuration (`parqs.json`)
 
-Define how each Parquet file should be displayed. If a file has no explicit `columns`, Parq auto-discovers its schema at startup.
+Define how each Parquet file should be processed and displayed in the UI. If a file does not have explicit `columns`, Parq will run an autodiscovery scan on it at startup.
+
+### Example Configuration
 
 ```jsonc
 {
   "parquets": [
-    // Auto-discovered — no manual config needed
-    { "path": "/data/vision_ai.parquet" },
+    // Zero-config entry (autodiscover columns at runtime)
+    { 
+      "path": "/data/vision_ai.parquet",
+      "name": "Vision AI Dataset" 
+    },
 
-    // Explicit config for fine-grained control
+    // Explicit config for granular field control
     {
       "path": "/data/metadata.parquet",
+      "name": "High Res Metadata",
       "columns": [
         {
           "name": "image_path",
@@ -81,134 +151,197 @@ Define how each Parquet file should be displayed. If a file has no explicit `col
           "label": "AI Prompt",
           "searchable": true,
           "editable": true
+        },
+        {
+          "name": "rating",
+          "type": "int",
+          "label": "Quality Score",
+          "sortable": true
         }
       ],
-      "default_sort": { "column": "created_at", "order": "desc" },
-      "thumbnail": { "column": "image_path", "max_size": 300, "format": "webp" }
+      "default_sort": { "column": "rating", "order": "desc" },
+      "thumbnail": { "column": "image_path", "max_size": 300, "format": "webp" },
+      "pagination": { "default_page_size": 20, "page_size_options": [10, 20, 50, 100] }
     }
   ]
 }
 ```
 
-| Field | Description |
-|-------|-------------|
-| `path` | Absolute path to the `.parquet` file |
-| `name` | (optional) Display name in the UI file switcher; defaults to filename without extension |
-| `columns` | Column definitions (omit to auto-discover) |
-| `default_sort` | Initial sort column and direction |
-| `pagination` | `default_page_size` and `page_size_options` |
-| `thumbnail` | Which column to use for thumbnails, max size, and format (`webp` or `jpeg`) |
-
-## 🔍 Search Syntax
-
-The search bar supports boolean operators for powerful filtering:
-
-| Syntax | Description | Example |
-|--------|-------------|---------|
-| `word1 word2` | AND: both words must match (implicit) | `cat dog` → rows with both "cat" AND "dog" |
-| `word1 OR word2` | OR: either word matches | `cat OR dog` → rows with "cat" OR "dog" |
-| `word -exclusion` | NOT: exclude terms | `cat -dog` → "cat" but NOT "dog" |
-| `(group)` | Parentheses for grouping | `cat OR (dog bird)` |
-| Column selector | Filter search to specific column | Select column from dropdown, then search |
-
-Searches are case-insensitive and match substrings within the selected column or all searchable columns.
-
-### Column definition reference
+### Config Parameter Schema
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | string | Column name in the Parquet file |
-| `type` | `string` \| `int` \| `blob` \| `path` | How to render and interact with values |
-| `label` | string | Display label in the table header |
-| `searchable` | bool | Include in full-text search |
-| `editable` | bool | Allow inline editing in the UI |
-| `sortable` | bool | Column supports sorting |
-| `copyable` | bool | Show a copy-to-clipboard button |
-| `hidden` | bool | Hide from the table view |
-| `format` | `"datetime"` or empty | Special rendering (timestamps) |
-| `remap` | `[{pattern, replace}]` | Regex path remapping rules |
-| `probe_dimensions` | bool | Extract image width/height for path columns |
+| `path` | `string` | Absolute path to the `.parquet` file. |
+| `name` | `string` | *(Optional)* Custom label in the UI dataset dropdown. Defaults to the filename without extension. |
+| `columns` | `array` | *(Optional)* Column specifications. If omitted, schema autodiscovery is run at startup. |
+| `default_sort` | `object` | Defines default sort field and direction (e.g. `{"column": "id", "order": "desc"}`). |
+| `pagination` | `object` | Configures default page sizes (e.g. `{"default_page_size": 10, "page_size_options": [5, 10, 20]}`). |
+| `thumbnail` | `object` | Specifies which column is used for generating card previews. |
+
+---
 
 ## 🛠️ CLI Tool: `parq discover`
 
-Generate `parqs.json` config from one or many Parquet files without writing any JSON by hand.
+The Parq binary includes a CLI tool that automatically analyzes Parquet files to generate valid `parqs.json` structures, removing the need to write configuration files by hand.
 
-### Single file
-
+### Single File Discovery
+Analyze a single parquet file and output its configuration schema to `stdout`:
 ```bash
-parq discover --parquet /data/file.parquet
-# Prints auto-discovered config to stdout
+go run main.go discover --parquet /data/file.parquet
 ```
 
-### Batch (directory)
-
+### Batch Directory Scanning
+Scan a folder for all parquet files and output a unified `parqs.json` config:
 ```bash
-parq discover --dir /data/
-# Scans /data/*.parquet, prints MultiConfig JSON
-
-parq discover --dir /data/ --output parqs.json
-# Same, written to file
+go run main.go discover --dir /data/ --output /data/parqs.json
 ```
 
-### Multiple specific files
-
+### Mixed Selection
 ```bash
-parq discover --parquet /data/a.parquet --parquet /data/b.parquet
+go run main.go discover --parquet /data/a.parquet --dir /data/subdir/
 ```
 
-## 🏗️ Architecture
+---
 
-- **Backend**: Go REST API. Uses a `MultiStore` holding one in-memory `MemoryStore` per Parquet file. Watches all files via `fsnotify` for hot-reload.
-- **Frontend**: React 18 SPA using BlueprintJS for a dense, professional UI and TanStack Query for efficient data synchronization.
-- **Persistence**: Edits are persisted back to the Parquet file using the `parquet-go` library.
-- **Search Engine**: Custom boolean expression parser supporting AND, OR, NOT, and parentheses for complex queries.
+## 🔍 Advanced Features
 
-## 👩‍💻 Development
+### Path Remapping
+Parquet datasets often contain absolute file paths referencing machines where they were created. Path remapping allows you to rewrite these paths dynamically at runtime using Regex match rules.
+
+**Example rule:**
+```json
+{
+  "pattern": "^/mnt/storage/images/(.+)$",
+  "replace": "/local/data/mount/$1"
+}
+```
+If the column contains `/mnt/storage/images/cat_001.png`, the backend will resolve and serve the file from `/local/data/mount/cat_001.png`.
+
+### Smart Search Engine
+The search bar supports advanced boolean logic querying against all columns marked as `"searchable": true`:
+
+| Operator / Syntax | Description | Example |
+|-------------------|-------------|---------|
+| `word1 word2` | **AND**: Both words must exist in the record (implicit). | `forest snow` |
+| `word1 OR word2` | **OR**: Either word can exist in the record. | `forest OR desert` |
+| `-word` | **NOT**: Exclude records containing this word. | `forest -snow` |
+| `( ... )` | **Grouping**: Control operator precedence. | `(forest OR mountain) -snow` |
+
+---
+
+## 👩‍💻 Local Development
 
 ### Prerequisites
-- Go 1.25+
-- Node.js 22+
+- **Go** 1.25+
+- **Node.js** 22+
 
-### Setup
-1. Clone the repository.
-2. Install dependencies:
+### Setup Steps
+1. Clone this repository.
+2. Initialize project dependencies:
    ```bash
    go mod tidy
    cd web && npm install
    ```
-3. Generate config:
+3. Generate a testing configuration:
    ```bash
+   cd ..
    go run main.go discover --dir ./testdata/ --output parqs.json
    ```
-4. Run the backend:
+4. Start the Go API server in hot-reload mode:
    ```bash
-   go run main.go --config ./parqs.json
+   go run main.go -config ./parqs.json -addr :8080
    ```
-5. Run the frontend:
+5. In a separate terminal, launch the Vite development server:
    ```bash
    cd web && npm run dev
    ```
+6. Open your browser to the Vite server address (usually `http://localhost:5173`).
 
-### Server flags
+---
+
+## 🏗️ Architecture
+
+```
+   ┌────────────────────────────────────────────────────────┐
+   │                       WEB BROWSER                      │
+   │   ┌────────────────────────────────────────────────┐   │
+   │   │                    React SPA                   │   │
+   │   │  (Vite, React 18, TanStack Query, BlueprintJS) │   │
+   │   └───────────────┬───────────────────▲────────────┘   │
+   └───────────────────┼───────────────────┼────────────────┘
+                       │ HTTP/JSON Requests│ Serve Static Files / Images
+                       ▼                   │
+   ┌────────────────────────────────────────────────────────┐
+   │                       GO BACKEND                       │
+   │   ┌────────────────────────────────────────────────┐   │
+   │   │                 api.NewRouter                  │   │
+   │   └───────────────────────┬────────────────────────┘   │
+   │                           ▼                            │
+   │   ┌────────────────────────────────────────────────┐   │
+   │   │                 store.MultiStore               │   │
+   │   │   Holds MemoryStores & Configs per Parquet     │   │
+   │   └───────────────┬───────────────────▲────────────┘   │
+   │                   │ Read/Write        │ File Watcher   │
+   │                   ▼                   │ (fsnotify)     │
+   └───────────────────┼───────────────────┼────────────────┘
+                       ▼                   │
+               [ *.parquet files ] ────────┘
+```
+
+- **Backend**: Go REST API. High-performance parquet reader/writer driven by the `parquet-go` engine. File modification watcher (`fsnotify`) automatically reloads data stores on file changes.
+- **Frontend**: Dense React 18 Single-Page Application optimized for high-volume metadata analysis. Uses BlueprintJS for interface grids and TanStack Query for caching and syncing.
+- **Search System**: Recursive descent parser building Abstract Syntax Trees (ASTs) for fast boolean queries inside memory stores.
+
+---
+
+## 📋 API Reference
+
+The backend exposes a developer-friendly HTTP API:
+
+| Endpoint | Method | Query Parameters | Description |
+|----------|--------|------------------|-------------|
+| `/api/parquets` | `GET` | — | Returns list of all available Parquet identifiers. |
+| `/api/schema` | `GET` | `parquet=<name>` | Retrieves column schemas for the specified parquet. |
+| `/api/meta` | `GET` | `parquet=<name>` | Fetches dataset properties, row count, and config parameters. |
+| `/api/rows` | `GET` | `parquet=<name>&limit=<n>&offset=<m>&search=<q>&sort=<col>&order=<asc/desc>` | Queries, filters, and paginates rows. |
+| `/api/rows/{idx}` | `GET` | `parquet=<name>` | Retrieves a single row by index. |
+| `/api/rows/{idx}` | `PUT` | `parquet=<name>` | Updates columns in a row and saves to disk. |
+| `/api/file` | `GET` | `parquet=<name>&column=<col>&path=<file_path>&dl=<1/0>` | Serves or downloads a local file referenced in a path column. |
+| `/api/thumbnail` | `GET` | `parquet=<name>&column=<col>&path=<file_path>` | Generates a cached scaled down thumbnail image. |
+| `/api/stats` | `GET` | `parquet=<name>&column=<col>` | Computes value distributions for a given column. |
+| `/api/discover` | `POST` | — | Triggers autodiscovery scan for a submitted path. |
+
+---
+
+## ⚙️ Configuration Reference
+
+### Command-Line Server Flags
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `-config` | `./parqs.json` | Path to multi-parquet config |
-| `-addr` | `:8080` | Listen address |
-| `-base-path` | `/` | URL prefix for reverse-proxy |
-| `-static-dir` | `./web/dist` | React build directory |
-| `-cors-origins` | `*` | Allowed CORS origins |
-| `-auto-discover` | `false` | Auto-discover parquet files if config missing |
-| `-parquet` | — | Single parquet file path (with `-auto-discover`) |
-| `-parquet-dir` | — | Directory to scan for all `.parquet` files |
+| `-config` | `./parqs.json` | Path to the multi-parquet JSON configuration. |
+| `-addr` | `:8080` | Bind address for the server. |
+| `-base-path` | `/` | URL prefix when running behind a reverse proxy. |
+| `-static-dir` | `./web/dist` | Directory holding compiled React static files. |
+| `-cors-origins` | `*` | Allowed CORS origins for browser access. |
+| `-auto-discover` | `false` | Enable startup scanning if config file is absent. |
+| `-parquet` | — | Specify a single parquet file path. |
+| `-parquet-dir` | — | Directory path to scan for all `.parquet` files. |
 
-### Environment variables
+### Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | `8080` | Alternative to `-addr` |
-| `CONFIG_PATH` | `./parqs.json` | Alternative to `-config` |
+If command-line flags are not explicitly passed, the server falls back to these environment variables:
+
+| Variable | Fallback Target | Description |
+|----------|-----------------|-------------|
+| `PORT` | `-addr` | Alternative to define the listening port. |
+| `CONFIG_PATH` | `-config` | Path to the parquet config file. |
+| `PARQ_SCHEMA` | `-schema` | Legacy schema config file path. |
+| `PARQ_CORS_ORIGINS` | `-cors-origins` | Allowed CORS origins list. |
+| `PARQ_PARQUET` | `-parquet` | Target parquet file path. |
+
+---
 
 ## 📄 License
 
-See [LICENSE](LICENSE) for details.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
