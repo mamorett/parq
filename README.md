@@ -26,13 +26,13 @@
 - **🔗 Path Remapping**: Use regex rules to reconnect media paths inside your Parquet to local or remote mount points at runtime without mutating the database.
 - **🔄 Live Refresh**: Refresh the parquet file list dynamically without a full page reload.
 - **🎨 Editorial Theme**: A beautiful, professional interface using premium serif/sans-serif typography and a tailored dark mode palette.
-- **📦 Containerized Deployments**: Zero-dependency Go + React multi-stage Docker build ready for immediate rollout.
+- **📦 Containerized Deployments**: Self-contained multi-stage Docker build — the binary embeds all frontend assets via Go's `//go:embed`, so the runtime image needs no external static files.
 
 ---
 
 ## 🐳 Running with Docker
 
-Parq is fully containerized using a multi-stage Docker build that bundles the Go backend and React frontend into a lightweight Alpine image.
+Parq ships as a **single self-contained binary** — the React frontend is compiled to static assets by Vite, then embedded directly into the Go binary at build time via `//go:embed`. The runtime Docker image contains only the binary and CA certificates; no external static files are needed.
 
 ### 1. Building the Docker Image
 
@@ -111,9 +111,11 @@ services:
       - "8080:8080"
     volumes:
       - ./data:/data:ro
+      - ./schema.json:/schema.json
     environment:
       - PORT=8080
-      - PARQ_PARQUET=/data/vision_ai.parquet  # Alternative to specifying config file
+      - PARQ_PARQUET=/data/vision_ai.parquet
+      - PARQ_SCHEMA=/schema.json
       - PARQ_CORS_ORIGINS=*
     restart: unless-stopped
 ```
@@ -239,6 +241,24 @@ The search bar supports advanced boolean logic querying against all columns mark
 - **Go** 1.25+
 - **Node.js** 22+
 
+### Building from Source
+
+The `make build` target produces a self-contained binary:
+
+```bash
+make build
+```
+
+This runs two stages in order:
+1. **Frontend build** — `cd web && npm run build` compiles TSX/React via Vite into `web/dist/`.
+2. **Go build** — `go build` compiles the server, embedding `web/dist/` into the binary via `//go:embed all:dist` in `web/embed.go`.
+
+The resulting `./parq` binary contains both the Go server and all frontend assets. No external files are needed at runtime.
+
+```bash
+./parq -parquet-dir /data
+```
+
 ### Setup Steps
 1. Clone this repository.
 2. Initialize project dependencies:
@@ -255,11 +275,12 @@ The search bar supports advanced boolean logic querying against all columns mark
    ```bash
    go run main.go -config ./parqs.json -addr :8080
    ```
+   By default the server serves the **embedded** frontend assets baked in at compile time. During development, pass `-static-dir ./web/dist` to serve from disk instead so you can rebuild the frontend without recompiling Go.
 5. In a separate terminal, launch the Vite development server:
    ```bash
    cd web && npm run dev
    ```
-6. Open your browser to the Vite server address (usually `http://localhost:5173`).
+6. Open your browser to the Vite server address (usually `http://localhost:5173`). The Vite dev server proxies API requests to the Go backend on `:8080`.
 
 ---
 
@@ -292,8 +313,8 @@ The search bar supports advanced boolean logic querying against all columns mark
                [ *.parquet files ] ────────┘
 ```
 
-- **Backend**: Go REST API. High-performance parquet reader/writer driven by the `parquet-go` engine. File modification watcher (`fsnotify`) automatically reloads data stores on file changes.
-- **Frontend**: Dense React 18 Single-Page Application optimized for high-volume metadata analysis. Uses BlueprintJS for interface grids and TanStack Query for caching and syncing.
+- **Backend**: Go REST API. High-performance parquet reader/writer driven by the `parquet-go` engine. File modification watcher (`fsnotify`) automatically reloads data stores on file changes. Frontend assets are embedded into the binary at compile time via `//go:embed` — no external files required at runtime.
+- **Frontend**: Dense React 18 Single-Page Application optimized for high-volume metadata analysis. Uses BlueprintJS for interface grids and TanStack Query for caching and syncing. Compiled by Vite to `web/dist/`, then baked into the Go binary.
 - **Search System**: Recursive descent parser building Abstract Syntax Trees (ASTs) for fast boolean queries inside memory stores.
 
 ---
@@ -326,7 +347,7 @@ The backend exposes a developer-friendly HTTP API:
 | `-config` | `./parqs.json` | Path to the multi-parquet JSON configuration. |
 | `-addr` | `:8080` | Bind address for the server. |
 | `-base-path` | `/` | URL prefix when running behind a reverse proxy. |
-| `-static-dir` | `./web/dist` | Directory holding compiled React static files. |
+| `-static-dir` | *(embedded)* | Path to compiled React assets on disk. Overrides the embedded frontend; useful during development. |
 | `-cors-origins` | `*` | Allowed CORS origins for browser access. |
 | `-auto-discover` | `false` | Enable startup scanning if config file is absent. |
 | `-parquet` | — | Specify a single parquet file path. |
