@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/trithemius/parq/internal/config"
 	"github.com/trithemius/parq/internal/store"
 	"github.com/trithemius/parq/internal/watcher"
+	"github.com/trithemius/parq/web"
 )
 
 func main() {
@@ -33,7 +35,7 @@ func main() {
 	flag.Var(mf, "parquet", "path to a parquet file (repeatable)")
 
 	basePath := flag.String("base-path", "/", "URL prefix for reverse-proxy support")
-	staticDir := flag.String("static-dir", "./web/dist", "path to React build")
+	staticDir := flag.String("static-dir", "", "path to React build on disk (overrides embedded assets; for dev)")
 	corsOrigins := flag.String("cors-origins", "*", "allowed CORS origins")
 	autoDiscover := flag.Bool("auto-discover", false, "generate parqs.json if it doesn't exist")
 	parquetDir := flag.String("parquet-dir", "", "directory to scan for all .parquet files (autodiscovery)")
@@ -73,6 +75,22 @@ func main() {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
+
+	// Resolve static asset filesystem: embedded by default, disk override
+	// when --static-dir is provided (useful during development with `vite`).
+	var staticFS fs.FS
+	if *staticDir != "" {
+		staticFS = os.DirFS(*staticDir)
+		slog.Info("Serving frontend from disk", "dir", *staticDir)
+	} else {
+		sub, err := fs.Sub(web.Dist, "dist")
+		if err != nil {
+			slog.Error("Embedded frontend assets missing", "error", err)
+			os.Exit(1)
+		}
+		staticFS = sub
+		slog.Info("Serving frontend from embedded assets")
+	}
 
 	slog.Info("Starting Parq server", "addr", *addr)
 
@@ -144,7 +162,7 @@ func main() {
 			slog.Error("Failed to start watcher", "error", err)
 		}
 
-		router := api.NewRouter(dataStore, mc, *staticDir, *corsOrigins, *basePath)
+		router := api.NewRouter(dataStore, mc, staticFS, *corsOrigins, *basePath)
 
 		server := &http.Server{
 			Addr:    *addr,
@@ -229,7 +247,7 @@ func main() {
 		slog.Error("Failed to start watcher", "error", err)
 	}
 
-	router := api.NewRouter(dataStore, mc, *staticDir, *corsOrigins, *basePath)
+	router := api.NewRouter(dataStore, mc, staticFS, *corsOrigins, *basePath)
 
 	server := &http.Server{
 		Addr:    *addr,

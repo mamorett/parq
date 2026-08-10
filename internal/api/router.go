@@ -2,9 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"io"
+	"io/fs"
 	"net/http"
-	"os"
-	"path/filepath"
+	"path"
+	"strings"
 
 	"github.com/rs/cors"
 	"github.com/trithemius/parq/internal/config"
@@ -12,18 +14,21 @@ import (
 )
 
 type Server struct {
-	store    *store.MultiStore
-	cfg      *config.Config // single config for backward compat (first/default parquet)
-	multiCfg *config.MultiConfig
-	static   string
-	basePath string
+	store     *store.MultiStore
+	cfg       *config.Config // single config for backward compat (first/default parquet)
+	multiCfg  *config.MultiConfig
+	staticFS  fs.FS
+	basePath  string
 }
 
-func NewRouter(ms *store.MultiStore, mc *config.MultiConfig, staticDir, corsOrigins, basePath string) http.Handler {
+// NewRouter configures the HTTP router. staticFS is the filesystem used to
+// serve frontend assets; pass the embedded web.Dist for a self-contained
+// binary, or os.DirFS(dir) to serve from disk during development.
+func NewRouter(ms *store.MultiStore, mc *config.MultiConfig, staticFS fs.FS, corsOrigins, basePath string) http.Handler {
 	srv := &Server{
 		store:    ms,
 		multiCfg: mc,
-		static:   staticDir,
+		staticFS: staticFS,
 		basePath: basePath,
 	}
 
@@ -129,11 +134,39 @@ func (s *Server) handleGetParquets(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// handleStatic serves embedded frontend assets with SPA fallback: any path
+// that does not resolve to a real file falls back to index.html so that
+// client-side routes work on refresh.
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
-	path := filepath.Join(s.static, r.URL.Path)
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		http.ServeFile(w, r, filepath.Join(s.static, "index.html"))
+	p := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+	if p == "" || p == "." {
+		p = "index.html"
+	}
+
+	if _, err := fs.Stat(s.staticFS, p); err != nil {
+		// Unknown path -> serve index.html directly (no redirect) so that
+		// SPA deep links resolve without changing the browser URL.
+		serveIndex(w, r, s.staticFS)
 		return
 	}
-	http.FileServer(http.Dir(s.static)).ServeHTTP(w, r)
+
+	http.FileServerFS(s.staticFS).ServeHTTP(w, r)
+}
+
+// serveIndex writes index.html from the static FS without invoking the
+// file-server redirect that canonicalizes /index.html to /.
+func serveIndex(w http.ResponseWriter, r *http.Request, fsys fs.FS) {
+	f, err := fsys.Open("index.html")
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	stat, err := f.Stat()
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	http.ServeContent(w, r, "index.html", stat.ModTime(), f.(io.ReadSeeker))
 }

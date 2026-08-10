@@ -8,6 +8,8 @@ GO_BIN = parq
 WEB_DIR = web
 WEB_DIST = $(WEB_DIR)/dist
 
+# Build the self-contained binary: frontend assets are compiled into web/dist
+# first, then embedded into the Go binary via //go:embed in web/embed.go.
 build: build-frontend build-backend
 
 build-backend:
