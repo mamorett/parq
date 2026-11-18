@@ -58,6 +58,9 @@ export interface Row {
   index: number;
   columns: Record<string, any>;
   image_meta?: ImageMeta;
+  matched_fields?: string[];
+  snippet?: string;
+  snippet_col?: string;
 }
 
 export interface ImageMeta {
@@ -66,6 +69,31 @@ export interface ImageMeta {
   aspect: string;
   megapixels: number;
   file_size_kb: number;
+  size_bytes?: number;
+  mod_time?: string;
+}
+
+export interface RowsQuery {
+  parquet?: string;
+  q?: string;
+  fields?: string;
+  name?: string;
+  pathFilter?: string;
+  prompt?: string;
+  meta?: string;
+  colFilters?: Record<string, string>;
+  subdirs?: string[];
+  ext?: string;
+  minSize?: number;
+  maxSize?: number;
+  fromDate?: string;
+  toDate?: string;
+  aspect?: string;
+  hasImage?: boolean;
+  sort?: string;
+  order?: 'asc' | 'desc';
+  page: number;
+  size: number;
 }
 
 export interface Stats {

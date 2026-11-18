@@ -1,19 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { fetchRows } from '../api';
+import type { RowsQuery } from '../types';
 
-export function useRows(params: {
-  page: number;
-  size: number;
-  sort?: string;
-  order?: string;
-  search?: string;
-  search_col?: string;
-  subdirs?: string[];
-  parquet?: string;
-}) {
+export function useRows(params: RowsQuery) {
   return useQuery({
     queryKey: ['rows', params.parquet || 'default', params],
     queryFn: () => fetchRows(params),
     enabled: !!params.size,
+    staleTime: 30000,
+    placeholderData: keepPreviousData,
   });
 }

@@ -1,4 +1,4 @@
-import type { Config, RowsResponse, Stats } from './types';
+import type { Config, RowsQuery, RowsResponse, Stats } from './types';
 
 const API_BASE = '/api';
 
@@ -25,23 +25,30 @@ export async function fetchStats(parquetName?: string): Promise<Stats> {
   return res.json();
 }
 
-export async function fetchRows(params: {
-  page: number;
-  size: number;
-  sort?: string;
-  order?: string;
-  search?: string;
-  search_col?: string;
-  subdirs?: string[];
-  parquet?: string;
-}): Promise<RowsResponse> {
+export async function fetchRows(params: RowsQuery): Promise<RowsResponse> {
   const url = new URL(`${window.location.origin}${API_BASE}/rows`);
   url.searchParams.set('page', params.page.toString());
   url.searchParams.set('size', params.size.toString());
   if (params.sort) url.searchParams.set('sort', params.sort);
   if (params.order) url.searchParams.set('order', params.order);
-  if (params.search) url.searchParams.set('search', params.search);
-  if (params.search_col) url.searchParams.set('search_col', params.search_col);
+  if (params.q) url.searchParams.set('q', params.q);
+  if (params.fields) url.searchParams.set('fields', params.fields);
+  if (params.name) url.searchParams.set('name', params.name);
+  if (params.pathFilter) url.searchParams.set('pathFilter', params.pathFilter);
+  if (params.prompt) url.searchParams.set('prompt', params.prompt);
+  if (params.meta) url.searchParams.set('meta', params.meta);
+  if (params.colFilters) {
+    Object.entries(params.colFilters).forEach(([k, v]) => {
+      if (v) url.searchParams.set(`col.${k}`, v);
+    });
+  }
+  if (params.ext) url.searchParams.set('ext', params.ext);
+  if (params.minSize != null && params.minSize > 0) url.searchParams.set('minSize', params.minSize.toString());
+  if (params.maxSize != null && params.maxSize > 0) url.searchParams.set('maxSize', params.maxSize.toString());
+  if (params.fromDate) url.searchParams.set('fromDate', params.fromDate);
+  if (params.toDate) url.searchParams.set('toDate', params.toDate);
+  if (params.aspect) url.searchParams.set('aspect', params.aspect);
+  if (params.hasImage !== undefined) url.searchParams.set('hasImage', params.hasImage ? 'true' : 'false');
   if (params.parquet) url.searchParams.set('parquet', params.parquet);
   if (params.subdirs) {
     params.subdirs.forEach(s => url.searchParams.append('subdir', s));

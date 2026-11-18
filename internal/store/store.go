@@ -2,20 +2,21 @@ package store
 
 import (
 	"github.com/trithemius/parq/internal/image"
+	"github.com/trithemius/parq/internal/search"
 	"github.com/trithemius/parq/internal/stats"
 )
 
 type Row struct {
-	Index     int              `json:"index"`
-	Columns   map[string]any   `json:"columns"`
-	ImageMeta *image.ImageMeta `json:"image_meta,omitempty"`
+	Index         int              `json:"index"`
+	Columns       map[string]any   `json:"columns"`
+	ImageMeta     *image.ImageMeta `json:"image_meta,omitempty"`
+	MatchedFields []string         `json:"matched_fields,omitempty"`
+	Snippet       string           `json:"snippet,omitempty"`
+	SnippetCol    string           `json:"snippet_col,omitempty"`
 }
 
 type Filter struct {
-	Search    string            `json:"search"`
-	SearchCol string            `json:"search_col"`
-	Exact     map[string]string `json:"exact"`
-	Subdirs   []string          `json:"subdirs"`
+	Params search.SearchParams `json:"params"`
 }
 
 type Sort struct {

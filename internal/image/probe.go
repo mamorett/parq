@@ -7,16 +7,19 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"os"
+	"time"
 
 	_ "golang.org/x/image/webp"
 )
 
 type ImageMeta struct {
-	Width      int     `json:"width"`
-	Height     int     `json:"height"`
-	Aspect     string  `json:"aspect"`
-	Megapixels float64 `json:"megapixels"`
-	FileSizeKB float64 `json:"file_size_kb"`
+	Width      int       `json:"width"`
+	Height     int       `json:"height"`
+	Aspect     string    `json:"aspect"`
+	Megapixels float64   `json:"megapixels"`
+	FileSizeKB float64   `json:"file_size_kb"`
+	SizeBytes  int64     `json:"size_bytes,omitempty"`
+	ModTime    time.Time `json:"mod_time,omitempty"`
 }
 
 func Probe(path string) (*ImageMeta, error) {
@@ -40,6 +43,8 @@ func Probe(path string) (*ImageMeta, error) {
 		Width:      config.Width,
 		Height:     config.Height,
 		FileSizeKB: float64(info.Size()) / 1024,
+		SizeBytes:  info.Size(),
+		ModTime:    info.ModTime(),
 		Megapixels: float64(config.Width*config.Height) / 1000000,
 	}
 

@@ -21,7 +21,7 @@
 - **🔍 Smart Autodiscovery**: Point Parq at any Parquet file; it automatically detects column types, identifies media paths, and parses datetime formats.
 - **📁 Directory Autodiscovery**: Run without a config file and Parq will automatically scan the current directory for all `.parquet` files.
 - **🖼️ Media Probing**: Automatically extracts image dimensions, aspect ratios, and file sizes from path columns for visual confirmation.
-- **⚡ Advanced Boolean Search**: Full-text search with AND (space-separated), OR, NOT (`-` prefix), and parentheses for grouping (e.g. `cat OR (dog -bird)`).
+- **⚡ Advanced Search & Filtering**: Full-text search with boolean operators (`AND`, `OR`, `-exclude`, `(group)`), `"exact phrases"`, inline column/media modifiers (`prompt:..`, `name:..`, `path:..`, `subdir:..`, `ext:png,jpg`, `aspect:16:9`, `has:image`), a collapsible Advanced Search & Filters panel with removable filter chips, and contextual match snippets.
 - **📝 Inline Editing**: Edit string columns directly in the UI and safely persist changes back to the original Parquet file.
 - **🔗 Path Remapping**: Use regex rules to reconnect media paths inside your Parquet to local or remote mount points at runtime without mutating the database.
 - **🔄 Live Refresh**: Refresh the parquet file list dynamically without a full page reload.
@@ -224,14 +224,26 @@ Parquet datasets often contain absolute file paths referencing machines where th
 If the column contains `/mnt/storage/images/cat_001.png`, the backend will resolve and serve the file from `/local/data/mount/cat_001.png`.
 
 ### Smart Search Engine
-The search bar supports advanced boolean logic querying against all columns marked as `"searchable": true`:
+The search bar (in the top Navbar) and the collapsible **Filters** panel support boolean logic, exact phrases, and inline modifiers against all columns marked as `"searchable": true`:
 
-| Operator / Syntax | Description | Example |
-|-------------------|-------------|---------|
+| Operator / Modifier | Description | Example |
+|---------------------|-------------|---------|
 | `word1 word2` | **AND**: Both words must exist in the record (implicit). | `forest snow` |
 | `word1 OR word2` | **OR**: Either word can exist in the record. | `forest OR desert` |
-| `-word` | **NOT**: Exclude records containing this word. | `forest -snow` |
+| `"exact phrase"` | **Phrase**: Matches the exact quoted substring. | `"golden hour"` |
+| `-word` | **NOT**: Exclude records containing this word or phrase. | `forest -snow` |
 | `( ... )` | **Grouping**: Control operator precedence. | `(forest OR mountain) -snow` |
+| `<col>:value` | **Column filter**: Match a specific schema column (e.g. `prompt:`, `model:`). | `prompt:"cyberpunk city"` |
+| `name:value` / `path:value` | **Path filters**: Filter by filename or full file path. | `name:0001 path:outputs/2026` |
+| `subdir:value` | **Subfolder**: Filter by directory path segment. | `subdir:2026` |
+| `ext:png,jpg` / `type:webp` | **File extension**: Filter by one or more media extensions. | `ext:png,webp` |
+| `aspect:value` | **Aspect ratio**: `square`, `portrait`, `landscape`, or `W:H` (e.g. `16:9`). | `aspect:16:9` |
+| `has:image` / `-has:image` | **Image presence**: Require valid/missing probed image files. | `has:image` |
+| `has:<col>` / `-has:<col>` | **Column presence**: Require non-empty or empty column values. | `has:prompt` |
+
+The backend uses a **two-phase filtering pipeline**:
+1. **Phase 1 (In-memory)**: Evaluates column filters, paths, extensions, dates, and boolean expressions with zero disk I/O, annotating `matched_fields` and contextual `snippet` previews.
+2. **Phase 2 (Parallel image probing)**: When image-level filters (`aspect`, `minSize`, `maxSize`, `hasImage`) are active, candidate files are probed in parallel via a bounded worker pool and cached in memory. When inactive, only the paginated slice is probed.
 
 ---
 
@@ -328,7 +340,7 @@ The backend exposes a developer-friendly HTTP API:
 | `/api/parquets` | `GET` | — | Returns list of all available Parquet identifiers. |
 | `/api/schema` | `GET` | `parquet=<name>` | Retrieves column schemas for the specified parquet. |
 | `/api/meta` | `GET` | `parquet=<name>` | Fetches dataset properties, row count, and config parameters. |
-| `/api/rows` | `GET` | `parquet=<name>&limit=<n>&offset=<m>&search=<q>&sort=<col>&order=<asc/desc>` | Queries, filters, and paginates rows. |
+| `/api/rows` | `GET` | `parquet=<name>&q=<query>&fields=<cols>&name=<f>&pathFilter=<p>&ext=<exts>&aspect=<r>&minSize=<b>&maxSize=<b>&fromDate=<d>&toDate=<d>&hasImage=<bool>&col.<name>=<v>&subdir=<s>&sort=<col>&order=<asc/desc>&page=<n>&size=<n>` | Queries, filters (two-phase), sorts, and paginates rows. Also accepts legacy `search` and `search_col` parameters. |
 | `/api/rows/{idx}` | `GET` | `parquet=<name>` | Retrieves a single row by index. |
 | `/api/rows/{idx}` | `PUT` | `parquet=<name>` | Updates columns in a row and saves to disk. |
 | `/api/file` | `GET` | `parquet=<name>&column=<col>&path=<file_path>&dl=<1/0>` | Serves or downloads a local file referenced in a path column. |

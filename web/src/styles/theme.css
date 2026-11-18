@@ -214,21 +214,42 @@ h6,
 }
 
 .bp6-tag.bp6-intent-primary {
-  color: var(--accent-primary) !important;
+  color: #ffffff !important;
   border-color: var(--accent-primary) !important;
-  background: transparent !important;
+  background-color: var(--accent-primary) !important;
+  font-weight: 600 !important;
+}
+
+.bp6-tag.bp6-intent-primary.bp6-minimal {
+  color: var(--accent-primary) !important;
+  background-color: transparent !important;
+  font-weight: 400 !important;
 }
 
 .bp6-tag.bp6-intent-success {
-  color: var(--status-success) !important;
+  color: #ffffff !important;
   border-color: var(--status-success) !important;
-  background: transparent !important;
+  background-color: var(--status-success) !important;
+  font-weight: 600 !important;
+}
+
+.bp6-tag.bp6-intent-success.bp6-minimal {
+  color: var(--status-success) !important;
+  background-color: transparent !important;
+  font-weight: 400 !important;
 }
 
 .bp6-tag.bp6-intent-warning {
-  color: var(--status-warning) !important;
+  color: #231f1c !important;
   border-color: var(--status-warning) !important;
-  background: transparent !important;
+  background-color: var(--status-warning) !important;
+  font-weight: 600 !important;
+}
+
+.bp6-tag.bp6-intent-warning.bp6-minimal {
+  color: var(--status-warning) !important;
+  background-color: transparent !important;
+  font-weight: 400 !important;
 }
 
 /* Sidebar form labels (Sort By, Order, Page Size) — must match Search H6 = font-mono */
@@ -419,4 +440,197 @@ body.theme-dark-nord .bp6-toast {
   background-color: var(--bg-secondary) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--border-color) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Advanced Search & Filter Panel (ported from qimg)
+ * ──────────────────────────────────────────────────────────────────────── */
+.field-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+
+.advanced-search-wrapper {
+  margin-bottom: 1rem;
+}
+
+.advanced-search-panel {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.advanced-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.filter-chips-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.row-card-snippet {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  background-color: var(--bg-secondary);
+  padding: 4px 8px;
+  border-radius: 3px;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border-light);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.subdir-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.subdir-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  user-select: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.subdir-item:hover {
+  background-color: var(--bg-secondary);
+}
+
+.subdir-item.active {
+  background-color: var(--bg-tertiary);
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+body.theme-dark-nord .advanced-search-panel {
+  background-color: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+body.theme-dark-nord .filter-chips-bar {
+  background-color: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+body.theme-dark-nord .row-card-snippet {
+  background-color: var(--bg-tertiary);
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+}
+
+body.theme-dark-nord .bp6-tag.bp6-intent-primary:not(.bp6-minimal) {
+  background-color: var(--accent-primary) !important;
+  color: #2e3440 !important;
+  border-color: var(--accent-primary) !important;
+}
+
+body.theme-dark-nord .bp6-tag.bp6-intent-success:not(.bp6-minimal) {
+  background-color: var(--status-success) !important;
+  color: #2e3440 !important;
+  border-color: var(--status-success) !important;
+}
+
+body.theme-dark-nord .bp6-tag.bp6-intent-warning:not(.bp6-minimal) {
+  background-color: var(--status-warning) !important;
+  color: #2e3440 !important;
+  border-color: var(--status-warning) !important;
+}
+
+body.theme-dark-nord input[type="date"] {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+  color-scheme: dark;
+}
+
+/* Detail Dialog (matching qimg DetailDialog.tsx) */
+.detail-dialog {
+  border-radius: 6px !important;
+}
+
+.detail-dialog .bp6-dialog-header {
+  border-radius: 6px 6px 0 0 !important;
+}
+
+.detail-dialog .bp6-heading,
+.detail-dialog h5 {
+  font-family: var(--font-sans) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-weight: 600 !important;
+  font-size: 1rem !important;
+}
+
+.detail-dialog .bp6-button {
+  border-radius: 3px !important;
+  font-family: var(--font-sans) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 0.85rem !important;
+}
+
+.detail-dialog .bp6-tab {
+  font-family: var(--font-sans) !important;
+  font-size: 0.88rem !important;
+}
+
+body.theme-dark-nord .detail-dialog {
+  background-color: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+body.theme-dark-nord .detail-dialog .bp6-dialog-header {
+  background-color: var(--bg-secondary) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+body.theme-dark-nord .detail-dialog .bp6-dialog-footer {
+  background-color: var(--bg-primary) !important;
+  border-top: 1px solid var(--border-color) !important;
+}
+
+body.theme-dark-nord .detail-dialog .bp6-tab {
+  color: var(--text-muted) !important;
+}
+
+body.theme-dark-nord .detail-dialog .bp6-tab[aria-selected="true"] {
+  color: var(--accent-primary) !important;
+  font-weight: 600;
+}
+
+body.theme-dark-nord .detail-dialog .bp6-tab-indicator {
+  background-color: var(--accent-primary) !important;
 }

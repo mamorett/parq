@@ -1,79 +1,119 @@
-import { FormGroup, H6, Divider, MenuItem, Button } from '@blueprintjs/core';
-import { Select } from '@blueprintjs/select';
+import { useState } from 'react';
+import { H6, InputGroup, Icon, Tag, Button, Spinner } from '@blueprintjs/core';
+import { useQuery } from '@tanstack/react-query';
 import type { Config } from '../types';
-import { SearchBar } from './SearchBar';
 import { useUrlState } from '../hooks/useUrlState';
+import { fetchSubdirs } from '../api';
 
-interface SortColumn { name: string; label: string }
-interface OrderOption { value: string; label: string }
+interface SidebarProps {
+  schema: Config;
+  parquetName?: string;
+}
 
-const ORDER_OPTIONS: OrderOption[] = [
-  { value: 'asc', label: 'Ascending' },
-  { value: 'desc', label: 'Descending' },
-];
-
-export function Sidebar({ schema }: { schema: Config }) {
+export function Sidebar({ schema, parquetName }: SidebarProps) {
   const { state, updateState } = useUrlState();
+  const [subdirFilter, setSubdirFilter] = useState('');
 
-  const sortColumns: SortColumn[] = schema.columns.filter(c => c.sortable).map(c => ({
-    name: c.name,
-    label: c.label,
-  }));
+  const pathCol = schema.columns.find((c) => c.type === 'path');
+  const { data: subdirs, isLoading } = useQuery({
+    queryKey: ['subdirs', parquetName || 'default', pathCol?.name],
+    queryFn: () => fetchSubdirs(pathCol!.name, parquetName),
+    enabled: Boolean(pathCol),
+    staleTime: 60000,
+  });
 
-  const currentSort = state.sort || schema.default_sort.column || (sortColumns.length > 0 ? sortColumns[0].name : '');
-  const currentOrder = state.order || schema.default_sort.order || 'asc';
-  const currentSize = state.size || schema.pagination.default_page_size;
+  const filteredSubdirs = (subdirs || []).filter((d) => {
+    if (!subdirFilter.trim()) return true;
+    return d.toLowerCase().includes(subdirFilter.toLowerCase());
+  });
+
+  const activeSubdir = (state.subdirs && state.subdirs.length > 0) ? state.subdirs[0] : '';
+
+  const selectSubdir = (sub: string) => {
+    if (!sub || activeSubdir === sub) {
+      updateState({ subdirs: [], page: 1 });
+    } else {
+      updateState({ subdirs: [sub], page: 1 });
+    }
+  };
 
   return (
-    <div>
-      <H6 style={{ color: 'var(--accent-primary)' }}>Search</H6>
-      <SearchBar schema={schema} />
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <H6 style={{ margin: 0, color: 'var(--accent-primary)' }}>Subfolders</H6>
+        {subdirs && <Tag minimal style={{ fontSize: '0.7rem' }}>{subdirs.length}</Tag>}
+      </div>
 
-      <Divider style={{ margin: '1rem 0' }} />
+      <InputGroup
+        leftIcon="filter"
+        placeholder="Filter folders..."
+        small
+        value={subdirFilter}
+        onChange={(e) => setSubdirFilter(e.target.value)}
+        rightElement={
+          subdirFilter ? (
+            <Button minimal small icon="cross" onClick={() => setSubdirFilter('')} />
+          ) : undefined
+        }
+        style={{ marginBottom: '0.75rem' }}
+      />
 
-      <FormGroup label="Sort By">
-        <Select<SortColumn>
-          items={sortColumns}
-          itemRenderer={(item, { handleClick, modifiers }) => {
-            if (!modifiers.matchesPredicate) return null;
-            return <MenuItem key={item.name} text={item.label} active={item.name === currentSort} onClick={handleClick} />;
-          }}
-          onItemSelect={(item) => updateState({ sort: item.name })}
-          popoverProps={{ minimal: true }}
-        >
-          <Button minimal small text={sortColumns.find(c => c.name === currentSort)?.label || currentSort} icon="sort" />
-        </Select>
-      </FormGroup>
+      <div className="subdir-list">
+        {!isLoading && (
+          <div
+            className={`subdir-item ${activeSubdir === '' ? 'active' : ''}`}
+            onClick={() => selectSubdir('')}
+            title="All folders"
+          >
+            <Icon
+              icon={activeSubdir === '' ? 'folder-open' : 'folder-close'}
+              size={14}
+              style={{
+                marginRight: '6px',
+                flexShrink: 0,
+                color: activeSubdir === '' ? 'var(--accent-primary)' : 'var(--text-muted)',
+              }}
+            />
+            <span>All Folders</span>
+          </div>
+        )}
 
-      <FormGroup label="Order">
-        <Select<OrderOption>
-          items={ORDER_OPTIONS}
-          itemRenderer={(item, { handleClick, modifiers }) => {
-            if (!modifiers.matchesPredicate) return null;
-            return <MenuItem key={item.value} text={item.label} active={item.value === currentOrder} onClick={handleClick} />;
-          }}
-          onItemSelect={(item) => updateState({ order: item.value as 'asc' | 'desc' })}
-          popoverProps={{ minimal: true }}
-        >
-          <Button minimal small text={ORDER_OPTIONS.find(o => o.value === currentOrder)?.label || 'Ascending'} icon="arrows-vertical" />
-        </Select>
-      </FormGroup>
+        {isLoading && (
+          <div style={{ padding: '1rem', textAlign: 'center' }}>
+            <Spinner size={22} />
+          </div>
+        )}
 
-      <Divider style={{ margin: '1rem 0' }} />
+        {!isLoading && filteredSubdirs.length === 0 && (
+          <div style={{ padding: '0.5rem', color: 'var(--text-muted)', fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}>
+            No subfolders found.
+          </div>
+        )}
 
-      <FormGroup label="Page Size">
-        <Select<number>
-          items={schema.pagination.page_size_options}
-          itemRenderer={(item, { handleClick, modifiers }) => {
-            if (!modifiers.matchesPredicate) return null;
-            return <MenuItem key={item} text={`${item}`} active={item === currentSize} onClick={handleClick} />;
-          }}
-          onItemSelect={(item) => updateState({ size: item, page: 1 })}
-          popoverProps={{ minimal: true }}
-        >
-          <Button minimal small text={`${currentSize}`} icon="numbered-list" />
-        </Select>
-      </FormGroup>
+        {!isLoading &&
+          filteredSubdirs.map((sub) => {
+            const isActive = activeSubdir === sub;
+            return (
+              <div
+                key={sub}
+                className={`subdir-item ${isActive ? 'active' : ''}`}
+                onClick={() => selectSubdir(sub)}
+                title={sub}
+              >
+                <Icon
+                  icon={isActive ? 'folder-open' : 'folder-close'}
+                  size={14}
+                  style={{
+                    marginRight: '6px',
+                    flexShrink: 0,
+                    color: isActive ? 'var(--accent-primary)' : 'var(--text-muted)',
+                  }}
+                />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</span>
+              </div>
+            );
+          })}
+      </div>
     </div>
   );
 }
